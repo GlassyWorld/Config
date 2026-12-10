@@ -11,8 +11,16 @@ The rime-frost repository remains the upstream source for schemas, dictionaries,
 ├── default.custom.yaml                # global Rime behavior overrides
 ├── squirrel.custom.yaml               # Squirrel appearance overrides
 ├── rime_frost.custom.yaml             # rime-frost language / symbol overrides
-├── phrases/
-│   └── personal.txt                   # personal fixed phrases
+├── melt_eng.custom.yaml               # melt_eng dictionary override (personal_melt_eng)
+├── dictionaries/
+│   ├── personal_words.dict.yaml       # personal CN extension dictionary (translator/packs)
+│   ├── personal_en.dict.yaml          # personal incremental EN professional vocabulary
+│   └── personal_melt_eng.dict.yaml    # aggregated EN dictionary (personal_en + upstream en_dicts)
+├── opencc/
+│   ├── personal_terms.json            # OpenCC config for CN->EN/unit term conversion
+│   └── personal_terms.txt             # personal professional term mapping table
+├── lua/
+│   └── smart_spacer.lua               # smart CN/EN auto-space filter & raw-key tracker
 ├── symbols/
 │   └── symbols-master.yaml            # canonical personal symbol catalog
 ├── tools/
@@ -21,15 +29,22 @@ The rime-frost repository remains the upstream source for schemas, dictionaries,
 ├── generated/
 │   ├── symbols_prefixed.yaml          # generated /code symbol preset
 │   └── symbols_direct.txt             # generated bare-code stabledb table
+├── FEATURES.md                        # rime-frost native & personal feature quick reference
 └── README.md
 
 ~/Library/Rime/                        # active Rime user directory / rime-frost repo
 ├── default.custom.yaml                -> dotfiles
 ├── squirrel.custom.yaml               -> dotfiles
 ├── rime_frost.custom.yaml             -> dotfiles
-├── personal.txt                       -> dotfiles
+├── melt_eng.custom.yaml               -> dotfiles
+├── personal_words.dict.yaml           -> dotfiles/dictionaries
+├── personal_en.dict.yaml              -> dotfiles/dictionaries
+├── personal_melt_eng.dict.yaml        -> dotfiles/dictionaries
 ├── symbols_prefixed.yaml              -> dotfiles/generated
 ├── symbols_direct.txt                 -> dotfiles/generated
+├── opencc/personal_terms.json         -> dotfiles/opencc
+├── opencc/personal_terms.txt          -> dotfiles/opencc
+├── lua/smart_spacer.lua               -> dotfiles/lua
 ├── wanxiang-lts.gram                  # external language model; not tracked here
 ├── *.userdb/                          # runtime learning data; not tracked here
 ├── build/                             # generated deployment output
@@ -39,6 +54,8 @@ The rime-frost repository remains the upstream source for schemas, dictionaries,
 The design rule is:
 
 > Track personal intent and canonical source data, not upstream source or runtime state.
+
+For a quick lookup of enabled upstream capabilities, shortcuts, and personal extensions, see [FEATURES.md](FEATURES.md).
 
 Generated files under `generated/` are derived artifacts. Do not edit them manually; regenerate them from `symbols/symbols-master.yaml`.
 
@@ -58,15 +75,27 @@ https://github.com/gaboolic/rime-frost
 
 rime-frost should be updated independently of this dotfiles repository.
 
-Typical update:
+### Maintenance policy: stable leading edge
+
+- Actively track the latest officially released, mutually compatible stable versions of rime-frost, Squirrel (including its bundled librime and plugins), and the simplified-Chinese Wanxiang grammar model. Stable releases are the target, not merely the newest commits or largest model.
+- Exclude Alpha, Beta, RC, Nightly, unreleased branch heads and experimental model releases. For rolling release assets such as LTS, verify the publisher's stability designation and record the exact asset identity, date and checksum; a release tag alone does not establish stability.
+- Treat Squirrel and its bundled engine/plugins as a compatible release unit. Do not replace the bundled engine independently just to acquire a new feature.
+- Prefer upstream-native functionality and keep personal patches limited to personal intent. Actively adopt useful stable features and remove obsolete overrides when equivalent upstream behavior is available. Preserve full-pinyin input and personal vocabulary, symbol and appearance behavior; implementation details may evolve.
+- Before updating, compare the actual installed state with official stable releases, inspect compatibility and patch conflicts, and establish a rollback path. Do not downgrade a working installation merely to conform to this policy; if it is ahead of the latest stable release, assess the deviation explicitly and await an eligible upgrade or a deliberate rollback decision.
+- Protect user learning data, personal files and symlinks. Record the selected upstream revision and external model identity for reproducibility. After each changed component is deployed, perform the applicable validation checklist and check actual runtime loading; revert the changed component if regressions occur.
+
+For rime-frost, fetch and inspect official release tags rather than blindly pulling the default branch:
 
 ```sh
 cd ~/Library/Rime
-git fetch origin
-git pull --ff-only
+git fetch origin --tags
+git status --short
+git describe --tags --always
 ```
 
-Do **not** use `git clean -fd` in this directory without reviewing the result first. Personal symlinks and external model files may be untracked by the rime-frost repository.
+Resolve the intended stable release to its exact revision and review the transition before checking it out. Preserve local changes and untracked runtime assets. Do **not** use `git clean -fd` in this directory without reviewing the result first. Personal symlinks and external model files may be untracked by the rime-frost repository.
+
+After updating rime-frost, also check whether upstream `melt_eng.dict.yaml` changed its `import_tables` sub-table list; if so, keep `dictionaries/personal_melt_eng.dict.yaml` synchronized because `librime` does not recursively expand nested `import_tables`.
 
 ## Configuration files
 
@@ -101,28 +130,60 @@ rime-frost-specific overrides currently include:
 - use `wanxiang-lts` as the grammar language model;
 - preserve the current grammar penalties / collocation settings;
 - enable contextual suggestions;
-- use `personal` as the custom-phrase table;
+- mount `personal_words` via `translator/packs` for personal proper nouns and domain terms;
+- point `melt_eng/dictionary` at `personal_melt_eng` (compiled via `melt_eng.custom.yaml`) for incremental English professional vocabulary;
+- mount `simplifier@personal_terms` (OpenCC, default ON) for Chinese-to-abbreviation/unit term conversion;
+- mount `lua_processor@*smart_spacer*processor` and `lua_filter@*smart_spacer` (default ON, toggleable via `auto_space` in the `F4` menu) for natural-language CN/EN auto-spacing;
 - replace `punctuator/symbols` with the generated prefixed symbol preset;
 - keep slash-symbol recognition compatible with rime-frost's pure-letter codes;
+- change `radical_lookup` prefix from `u` to case-sensitive `uU` so lowercase `u`-prefixed English words (`usb`, `user`, `unit`, `update`) work normally;
+- remove `recognizer/patterns/calculator` (`~`) so `v`/`V`-prefixed English words (`vision`, `version`, `Vision`) work normally with number-key selection without coupling to upstream `engine/translators` order;
 - append a `table_translator@symbols_direct` translator for the reviewed bare-code subset.
 
-The main Chinese translator continues to use the upstream `rime_frost` dictionary. Personal phrases and direct symbols do **not** replace the main dictionary.
+The main Chinese translator continues to use the upstream `rime_frost` dictionary and `rime_frost.userdb`, and `custom_phrase` keeps rime-frost's upstream defaults. The personal pack extends `translator` without modifying upstream dictionaries; direct symbols do **not** replace the main dictionary.
 
-### `phrases/personal.txt`
+### `dictionaries/personal_words.dict.yaml`
 
-Personal fixed phrases use Rime table format:
+Personal extension dictionary mounted via librime Dictionary Packs (`translator/packs`):
 
 ```text
-phrase<Tab>code<Tab>weight
+word<Tab>pinyin<Tab>weight
 ```
 
 Example:
 
 ```text
-芯碁    xin qi    1000
+芯碁	xin qi	50
 ```
 
-This file is loaded through rime-frost's existing `custom_phrase` translator.
+Use this file for personal proper nouns, company names, and domain terms that should participate in normal pinyin lookup, candidate ranking, sentence composition, and dynamic user learning (`rime_frost.userdb`). Set initial weights in line with `rime-frost`'s dictionary frequency scale rather than forcing rank 1.
+
+### `dictionaries/personal_en.dict.yaml`, `dictionaries/personal_melt_eng.dict.yaml`, and `melt_eng.custom.yaml`
+
+Personal incremental English vocabulary integrated via `import_tables` aggregation (reusing upstream `melt_eng` translator and `speller/algebra` without copying upstream dictionaries):
+
+- `dictionaries/personal_en.dict.yaml`: holds only personal English terms/abbreviations missing or case-incomplete in upstream `en_dicts/` (e.g. `CMOS`, `MPa`, `NA`, `LED`, `μm`→`um`, `μs`→`us`).
+- `dictionaries/personal_melt_eng.dict.yaml`: aggregates `personal_en`, `en_dicts/en_ext`, and `en_dicts/en` via `import_tables`. Keep its upstream sub-table list synchronized with upstream `melt_eng.dict.yaml` during upstream updates.
+- `melt_eng.custom.yaml`: sets `translator/dictionary: personal_melt_eng` so `Squirrel → Deploy` builds `personal_melt_eng.table.bin` and `personal_melt_eng.prism.bin` using upstream `melt_eng.schema.yaml`'s `algebra_rime_frost`.
+
+### `opencc/personal_terms.json` and `opencc/personal_terms.txt`
+
+Independent OpenCC conversion layer (`simplifier@personal_terms`, `tips: none`, default ON) for engineering units and technical abbreviations:
+
+```text
+纳米	纳米 nm
+微米	微米 μm
+```
+
+When a Chinese candidate matches a key exactly (e.g., `纳米`), the corresponding abbreviation/unit (`nm`) is expanded immediately after it without hijacking rank 1, polluting compound words (`纳米技术`) or sentences (`一百纳米`), or modifying upstream OpenCC tables.
+
+### `lua/smart_spacer.lua`
+
+Lightweight auto-space module (`auto_space` switch in `F4` menu, default ON):
+
+- inserts a single space across EN→EN, CN→EN/unit (`μm`, `μs`), and EN/unit→CN natural-language boundaries (covering ordinary English including `vision`/`version`/`USB`/`NA`/`ROI`, personal words, and OpenCC-converted terms);
+- keeps digits/units (`405nm`, `10μm`), models (`5G`, `RTX4090`), punctuation (`CMOS。`), brackets (`(NA)`), expressions (`NA=0.25`), filenames/paths (`config.yaml`, `/usr/local/bin`), and standalone math symbols (`α=30°`, `使用α`) compact;
+- does not affect ASCII direct mode or actual special recognizer modes (`/code`, `U[0-9a-f]+`, `R[0-9]`, `N[0-9]`, URL/email).
 
 ## Symbol system
 
@@ -366,9 +427,15 @@ From `~/Library/Rime`:
 ln -s ../../.config/.dotfiles/rime/default.custom.yaml default.custom.yaml
 ln -s ../../.config/.dotfiles/rime/squirrel.custom.yaml squirrel.custom.yaml
 ln -s ../../.config/.dotfiles/rime/rime_frost.custom.yaml rime_frost.custom.yaml
-ln -s ../../.config/.dotfiles/rime/phrases/personal.txt personal.txt
+ln -s ../../.config/.dotfiles/rime/melt_eng.custom.yaml melt_eng.custom.yaml
+ln -s ../../.config/.dotfiles/rime/dictionaries/personal_words.dict.yaml personal_words.dict.yaml
+ln -s ../../.config/.dotfiles/rime/dictionaries/personal_en.dict.yaml personal_en.dict.yaml
+ln -s ../../.config/.dotfiles/rime/dictionaries/personal_melt_eng.dict.yaml personal_melt_eng.dict.yaml
 ln -s ../../.config/.dotfiles/rime/generated/symbols_prefixed.yaml symbols_prefixed.yaml
 ln -s ../../.config/.dotfiles/rime/generated/symbols_direct.txt symbols_direct.txt
+ln -s ../../../.config/.dotfiles/rime/opencc/personal_terms.json opencc/personal_terms.json
+ln -s ../../../.config/.dotfiles/rime/opencc/personal_terms.txt opencc/personal_terms.txt
+ln -s ../../../.config/.dotfiles/rime/lua/smart_spacer.lua lua/smart_spacer.lua
 ```
 
 Because the active Rime files are symbolic links, editing source files through the dotfiles path immediately changes what the next deployment will consume.
@@ -377,17 +444,17 @@ Because the active Rime files are symbolic links, editing source files through t
 
 1. Restore the main dotfiles repository.
 2. Install Squirrel.
-3. Clone rime-frost into `~/Library/Rime`.
+3. Clone rime-frost into `~/Library/Rime` and select the reviewed official stable release according to the maintenance policy above.
 4. Obtain `wanxiang-lts.gram` separately and place it in `~/Library/Rime`.
 5. Generate and test the symbol artifacts.
-6. Create the six symbolic links shown above.
+6. Create the twelve symbolic links shown above.
 7. Use **Squirrel → Deploy**.
-8. Verify Chinese input, personal phrases, symbol input, appearance, shortcuts, and long-sentence contextual suggestions.
+8. Verify Chinese input, personal extension words, professional term conversion, smart auto-space, symbol input, appearance, shortcuts, and long-sentence contextual suggestions.
 
-Example upstream clone:
+Example upstream clone (replace `<stable-release-tag>` with the verified official release tag):
 
 ```sh
-git clone https://github.com/gaboolic/rime-frost ~/Library/Rime
+git clone --branch <stable-release-tag> https://github.com/gaboolic/rime-frost ~/Library/Rime
 ```
 
 Symbol generation after restoring dotfiles:
@@ -405,7 +472,12 @@ After a configuration change or upstream update, verify:
 - normal Chinese candidates appear;
 - long-sentence Chinese input works correctly;
 - the `wanxiang-lts` contextual model is active;
-- personal phrases such as `xinqi -> 芯碁` appear;
+- personal extension dictionary (`personal_words`) compiles and loads via `translator/packs`;
+- personal English aggregated dictionary (`personal_melt_eng`) compiles and loads via `melt_eng`, offering `um -> μm`, `euv -> EUV`, `mpa -> MPa`, and uppercase abbreviations (`CMOS`, `NA`, `LED`, `PCB`, `LLM`, etc.) while keeping `na -> 那` and upstream English (`fpga`, `api`, `GHz`) intact;
+- `xin` is not hijacked by `芯碁`, while `xinqi` offers `芯碁` in normal candidate ranking and supports sentence composition and dynamic learning;
+- `nami` offers `1. 纳米 2. nm` and `weimi` offers `1. 微米 2. μm`, while `namijishu` and `yibainami` stay clean;
+- smart auto-space inserts spaces for `Hello World`, `使用 API`, `使用 vision`, `使用 USB`, `使用 nm`, `使用 μm`, `μm 工艺`, `FPGA 传感器` while keeping `405nm`, `10μm`, `5G`, `RTX4090`, `FPGA。`, `(NA)`, `NA=0.25`, `α=30°`, `使用α` compact, and toggles via `F4` (`空格开/关`);
+- lowercase `u`-prefixed English words (`usb`, `user`, `unit`, `update`) and `v`/`V`-prefixed English words (`vision`, `version`, `Vision`) appear and select normally, `uUhuohuo` triggers radical lookup with pinyin hints, and `U4e00` / `R123` / `N20261210` still work;
 - `/alpha`, `/pi`, `/sqrt`, `/angstrom` and representative slash symbols work;
 - existing rime-frost symbol browsers such as `/xl`, `/sx`, and `/jt` still work;
 - direct symbols such as `alpha`, `lambda`, and `omega` appear;
@@ -426,10 +498,17 @@ Canonical personal source files maintained here include:
 default.custom.yaml
 squirrel.custom.yaml
 rime_frost.custom.yaml
-phrases/personal.txt
+melt_eng.custom.yaml
+dictionaries/personal_words.dict.yaml
+dictionaries/personal_en.dict.yaml
+dictionaries/personal_melt_eng.dict.yaml
+opencc/personal_terms.json
+opencc/personal_terms.txt
+lua/smart_spacer.lua
 symbols/symbols-master.yaml
 tools/generate_symbols.py
 tools/test_symbols.py
+FEATURES.md
 README.md
 ```
 

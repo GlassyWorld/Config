@@ -1,0 +1,11 @@
+# Rime dictionary
+# encoding: utf-8
+# Personal extension dictionary loaded via translator/packs.
+---
+name: personal_words
+version: "1"
+sort: by_weight
+use_preset_vocabulary: false
+...
+
+芯碁	xin qi	50

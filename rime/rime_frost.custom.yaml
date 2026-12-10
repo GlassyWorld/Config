@@ -10,8 +10,6 @@ patch:
     collocation_min_length: 2
     collocation_penalty: -14
 
-  custom_phrase/user_dict: personal
-
   # Use the generated prefixed symbol preset. It inherits rime-frost's
   # symbols_v table and overlays the curated /code mappings from the master catalog.
   punctuator/symbols:
@@ -20,6 +18,14 @@ patch:
   # Keep rime-frost's slash-symbol recognition semantics: custom symbol codes
   # are alphabetic, while number keys remain available for candidate selection.
   recognizer/patterns/punct: "^/([0-9]|10|[A-Za-z]+)$"
+
+  # Free lowercase u-prefixed English words (usb, user, unit, update) by
+  # changing radical lookup trigger from u to case-sensitive uU.
+  radical_lookup/prefix: "uU"
+  recognizer/patterns/radical_lookup: "^uU[a-z]+$"
+
+  # Remove calculator recognizer pattern to free v/V for normal English input.
+  recognizer/patterns/calculator: ~
 
   # Exact-match direct symbols generated from entries with direct: true.
   # Loaded through stabledb like custom_phrase: no compiled dictionary, no learning,
@@ -35,9 +41,31 @@ patch:
     enable_sentence: false
     initial_quality: 2.0
 
+  melt_eng/dictionary: personal_melt_eng
   melt_eng/initial_quality: 1.0
 
   translator/+:
+    packs:
+      - personal_words
     contextual_suggestions: true
     max_homophones: 4
     max_homographs: 2
+
+  # P1: professional term OpenCC conversion and smart CN/EN auto-space.
+  switches/+:
+    - name: personal_terms
+      reset: 1
+    - name: auto_space
+      reset: 1
+      states: [ 空格关, 空格开 ]
+
+  "engine/processors/@before 0": lua_processor@*smart_spacer*processor
+
+  engine/filters/+:
+    - simplifier@personal_terms
+    - lua_filter@*smart_spacer
+
+  personal_terms:
+    option_name: personal_terms
+    opencc_config: personal_terms.json
+    tips: none

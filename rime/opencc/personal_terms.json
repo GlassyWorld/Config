@@ -1,0 +1,18 @@
+{
+  "name": "Personal Professional Terms",
+  "segmentation": {
+    "type": "mmseg",
+    "dict": {
+      "type": "text",
+      "file": "personal_terms.txt"
+    }
+  },
+  "conversion_chain": [
+    {
+      "dict": {
+        "type": "text",
+        "file": "personal_terms.txt"
+      }
+    }
+  ]
+}

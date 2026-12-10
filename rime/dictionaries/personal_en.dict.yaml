@@ -1,0 +1,55 @@
+# Rime dictionary
+# encoding: utf-8
+# Personal incremental English professional vocabulary (36 initial terms
+# missing or case-incomplete in upstream en_dicts; GHz, FPGA, API are already
+# covered upstream).
+---
+name: personal_en
+version: "1"
+sort: by_weight
+use_preset_vocabulary: false
+...
+
+# Engineering units
+nm	nm
+μm	um
+mm	mm
+cm	cm
+kPa	kPa
+MPa	MPa
+mW	mW
+mV	mV
+mA	mA
+MHz	MHz
+ms	ms
+μs	us
+ns	ns
+
+# Optics & imaging
+NA	NA
+MTF	MTF
+OTF	OTF
+PSF	PSF
+FOV	FOV
+SNR	SNR
+ROI	ROI
+DOF	DOF
+UV	UV
+IR	IR
+
+# Semiconductor & electronics
+PCB	PCB
+IC	IC
+LED	LED
+EUV	EUV
+DUV	DUV
+LDI	LDI
+MEMS	MEMS
+ASIC	ASIC
+CMOS	CMOS
+
+# Manufacturing & software
+BOM	BOM
+SOP	SOP
+SN	SN
+LLM	LLM

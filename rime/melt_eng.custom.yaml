@@ -1,0 +1,7 @@
+# melt_eng.custom.yaml
+# Point melt_eng compilation at the personal aggregated English dictionary
+# while preserving upstream melt_eng.schema.yaml speller/algebra rules.
+# encoding: utf-8
+
+patch:
+  translator/dictionary: personal_melt_eng
