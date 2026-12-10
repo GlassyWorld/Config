@@ -26,7 +26,7 @@ Quick reference for the currently installed **rime-frost** (`7dacb0c`, full piny
 | Feature | Trigger / Usage | Source |
 | --- | --- | --- |
 | **Personal CN vocabulary** | Normal pinyin (e.g. `xinqi` → `芯碁`), sentence & learning | `dictionaries/personal_words.dict.yaml` (`translator/packs`) |
-| **Personal EN vocabulary** | Incremental abbreviations/units (`um`→`μm`, `euv`→`EUV`, `CMOS`, `MPa`, `NA`, `LED`) | `dictionaries/personal_en.dict.yaml` + `personal_melt_eng.dict.yaml` + `melt_eng.custom.yaml` |
+| **Personal EN vocabulary** | Lowercase abbreviations/terms (`cmos`→`CMOS`, `na`→`2.NA`, `nm`→`2.nm`, `um`→`μm`, `opencv`→`OpenCV`) | `dictionaries/personal_en.dict.yaml` + `personal_melt_eng.dict.yaml` + `melt_eng.custom.yaml` + `lua/personal_en_rank.lua` |
 | **Professional term conversion** | Chinese term expands to abbreviation/unit (e.g. `nami` → `1.纳米 2.nm`) | `opencc/personal_terms.json` + `opencc/personal_terms.txt` (`simplifier@personal_terms`, default ON) |
 | **Smart CN/EN auto-space** | Spaces EN↔EN and CN↔EN; keeps digits/units, models, punct, paths, symbols compact | `lua/smart_spacer.lua` (`auto_space` switch in `F4` menu, default ON) |
 | **Prefixed symbols** | `/alpha`, `/sqrt`, `/angstrom`, plus upstream `/xl`, `/sx`, `/jt` | `symbols/symbols-master.yaml` → `generated/symbols_prefixed.yaml` |

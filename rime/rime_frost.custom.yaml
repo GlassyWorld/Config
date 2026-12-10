@@ -61,6 +61,8 @@ patch:
 
   "engine/processors/@before 0": lua_processor@*smart_spacer*processor
 
+  "engine/filters/@before 0": lua_filter@*personal_en_rank
+
   engine/filters/+:
     - simplifier@personal_terms
     - lua_filter@*smart_spacer

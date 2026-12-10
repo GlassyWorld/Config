@@ -1,8 +1,8 @@
 # Rime dictionary
 # encoding: utf-8
-# Personal incremental English professional vocabulary (36 initial terms
-# missing or case-incomplete in upstream en_dicts; GHz, FPGA, API are already
-# covered upstream).
+# Personal incremental English professional vocabulary (terms missing or
+# case-incomplete in upstream en_dicts; GHz, FPGA, API, GitHub, VSCode, macOS,
+# iOS, LaTeX, Neovim, TypeScript are already covered upstream).
 ---
 name: personal_en
 version: "1"
@@ -40,7 +40,7 @@ IR	IR
 # Semiconductor & electronics
 PCB	PCB
 IC	IC
-LED	LED
+LED	LED	999
 EUV	EUV
 DUV	DUV
 LDI	LDI
@@ -53,3 +53,6 @@ BOM	BOM
 SOP	SOP
 SN	SN
 LLM	LLM
+OpenCV	OpenCV
+Obsidian	Obsidian	999
+PyTorch	PyTorch

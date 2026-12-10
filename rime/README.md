@@ -20,6 +20,7 @@ The rime-frost repository remains the upstream source for schemas, dictionaries,
 │   ├── personal_terms.json            # OpenCC config for CN->EN/unit term conversion
 │   └── personal_terms.txt             # personal professional term mapping table
 ├── lua/
+│   ├── personal_en_rank.lua           # local ranker for personal_en exact matches
 │   └── smart_spacer.lua               # smart CN/EN auto-space filter & raw-key tracker
 ├── symbols/
 │   └── symbols-master.yaml            # canonical personal symbol catalog
@@ -44,6 +45,7 @@ The rime-frost repository remains the upstream source for schemas, dictionaries,
 ├── symbols_direct.txt                 -> dotfiles/generated
 ├── opencc/personal_terms.json         -> dotfiles/opencc
 ├── opencc/personal_terms.txt          -> dotfiles/opencc
+├── lua/personal_en_rank.lua           -> dotfiles/lua
 ├── lua/smart_spacer.lua               -> dotfiles/lua
 ├── wanxiang-lts.gram                  # external language model; not tracked here
 ├── *.userdb/                          # runtime learning data; not tracked here
@@ -132,6 +134,7 @@ rime-frost-specific overrides currently include:
 - enable contextual suggestions;
 - mount `personal_words` via `translator/packs` for personal proper nouns and domain terms;
 - point `melt_eng/dictionary` at `personal_melt_eng` (compiled via `melt_eng.custom.yaml`) for incremental English professional vocabulary;
+- mount `lua_filter@*personal_en_rank` (`@before 0`, before `corrector`) to locally rank exact lowercase matches from `personal_en.dict.yaml`;
 - mount `simplifier@personal_terms` (OpenCC, default ON) for Chinese-to-abbreviation/unit term conversion;
 - mount `lua_processor@*smart_spacer*processor` and `lua_filter@*smart_spacer` (default ON, toggleable via `auto_space` in the `F4` menu) for natural-language CN/EN auto-spacing;
 - replace `punctuator/symbols` with the generated prefixed symbol preset;
@@ -165,6 +168,15 @@ Personal incremental English vocabulary integrated via `import_tables` aggregati
 - `dictionaries/personal_en.dict.yaml`: holds only personal English terms/abbreviations missing or case-incomplete in upstream `en_dicts/` (e.g. `CMOS`, `MPa`, `NA`, `LED`, `μm`→`um`, `μs`→`us`).
 - `dictionaries/personal_melt_eng.dict.yaml`: aggregates `personal_en`, `en_dicts/en_ext`, and `en_dicts/en` via `import_tables`. Keep its upstream sub-table list synchronized with upstream `melt_eng.dict.yaml` during upstream updates.
 - `melt_eng.custom.yaml`: sets `translator/dictionary: personal_melt_eng` so `Squirrel → Deploy` builds `personal_melt_eng.table.bin` and `personal_melt_eng.prism.bin` using upstream `melt_eng.schema.yaml`'s `algebra_rime_frost`.
+
+### `lua/personal_en_rank.lua`
+
+Lightweight local candidate ranker (`engine/filters/@before 0`, before `corrector`):
+
+- **Single source of truth**: reads `personal_en.dict.yaml` once at initialization and caches `code -> {words}`; adding a new English term requires no separate pin list.
+- **Exact distinction**: inspects `rime_frost`'s `［pinyin］` spelling hint comment before `corrector` strips it — if rank 1 is complete Chinese pinyin (`comment_pinyin == preedit`, e.g. `na`→`那`) or a 2-letter Chinese jianpin (`nm`→`那么`, `cm`→`层面`, `ms`→`模式`), Chinese stays rank 1 and the personal English match moves to rank 2; for 3+ letter personal abbreviations/terms conflicting only with Chinese jianpin (`cmos`, `pcb`, `llm`, `mpa`, `opencv`, `obsidian`, `pytorch`), the personal English match moves to rank 1 (while `reduce_english_filter` still applies downstream, e.g. `led`→`1. 了点 2. LED`).
+- **Scope & decoupling**: fast O(1) passthrough for all non-target inputs; preserves original candidate userdata objects and learning behavior; decoupled from dictionary mounting (`import_tables` vs `packs`).
+- **Native replacement condition (Stable Leading Edge)**: if a future official release of `librime` / `rime-frost` provides native per-pack/per-entry quality control or native full-pinyin vs jianpin precedence that equivalently satisfies these ranking goals, adopt the native mechanism and remove `lua/personal_en_rank.lua`.
 
 ### `opencc/personal_terms.json` and `opencc/personal_terms.txt`
 
@@ -435,6 +447,7 @@ ln -s ../../.config/.dotfiles/rime/generated/symbols_prefixed.yaml symbols_prefi
 ln -s ../../.config/.dotfiles/rime/generated/symbols_direct.txt symbols_direct.txt
 ln -s ../../../.config/.dotfiles/rime/opencc/personal_terms.json opencc/personal_terms.json
 ln -s ../../../.config/.dotfiles/rime/opencc/personal_terms.txt opencc/personal_terms.txt
+ln -s ../../../.config/.dotfiles/rime/lua/personal_en_rank.lua lua/personal_en_rank.lua
 ln -s ../../../.config/.dotfiles/rime/lua/smart_spacer.lua lua/smart_spacer.lua
 ```
 
@@ -447,7 +460,7 @@ Because the active Rime files are symbolic links, editing source files through t
 3. Clone rime-frost into `~/Library/Rime` and select the reviewed official stable release according to the maintenance policy above.
 4. Obtain `wanxiang-lts.gram` separately and place it in `~/Library/Rime`.
 5. Generate and test the symbol artifacts.
-6. Create the twelve symbolic links shown above.
+6. Create the thirteen symbolic links shown above.
 7. Use **Squirrel → Deploy**.
 8. Verify Chinese input, personal extension words, professional term conversion, smart auto-space, symbol input, appearance, shortcuts, and long-sentence contextual suggestions.
 
@@ -473,7 +486,7 @@ After a configuration change or upstream update, verify:
 - long-sentence Chinese input works correctly;
 - the `wanxiang-lts` contextual model is active;
 - personal extension dictionary (`personal_words`) compiles and loads via `translator/packs`;
-- personal English aggregated dictionary (`personal_melt_eng`) compiles and loads via `melt_eng`, offering `um -> μm`, `euv -> EUV`, `mpa -> MPa`, and uppercase abbreviations (`CMOS`, `NA`, `LED`, `PCB`, `LLM`, etc.) while keeping `na -> 那` and upstream English (`fpga`, `api`, `GHz`) intact;
+- personal English aggregated dictionary (`personal_melt_eng`) and `personal_en_rank.lua` work together: lowercase `cmos -> CMOS`, `pcb -> PCB`, `llm -> LLM`, `opencv -> OpenCV`, `obsidian -> Obsidian`, `pytorch -> PyTorch`, `um -> μm`, while `na -> 1. 那 2. NA`, `nm -> 1. 那么 2. nm`, `cm -> 1. 层面 2. cm`, `ms -> 1. 模式 2. ms`, and `led -> 1. 了点 2. LED`;
 - `xin` is not hijacked by `芯碁`, while `xinqi` offers `芯碁` in normal candidate ranking and supports sentence composition and dynamic learning;
 - `nami` offers `1. 纳米 2. nm` and `weimi` offers `1. 微米 2. μm`, while `namijishu` and `yibainami` stay clean;
 - smart auto-space inserts spaces for `Hello World`, `使用 API`, `使用 vision`, `使用 USB`, `使用 nm`, `使用 μm`, `μm 工艺`, `FPGA 传感器` while keeping `405nm`, `10μm`, `5G`, `RTX4090`, `FPGA。`, `(NA)`, `NA=0.25`, `α=30°`, `使用α` compact, and toggles via `F4` (`空格开/关`);
@@ -504,6 +517,7 @@ dictionaries/personal_en.dict.yaml
 dictionaries/personal_melt_eng.dict.yaml
 opencc/personal_terms.json
 opencc/personal_terms.txt
+lua/personal_en_rank.lua
 lua/smart_spacer.lua
 symbols/symbols-master.yaml
 tools/generate_symbols.py
