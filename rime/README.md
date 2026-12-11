@@ -13,6 +13,7 @@ The rime-frost repository remains the upstream source for schemas, dictionaries,
 ├── weasel.custom.yaml                 # Windows Weasel appearance & app overrides
 ├── rime_frost.custom.yaml             # rime-frost language / symbol overrides
 ├── melt_eng.custom.yaml               # melt_eng dictionary override (personal_melt_eng)
+├── symbols_slash.schema.yaml          # minimal dependency schema for slash-symbol prefix completion
 ├── dictionaries/
 │   ├── personal_words.dict.yaml       # personal CN extension dictionary (translator/packs)
 │   ├── personal_en.dict.yaml          # personal incremental EN professional vocabulary
@@ -29,8 +30,9 @@ The rime-frost repository remains the upstream source for schemas, dictionaries,
 │   ├── generate_symbols.py            # validate + generate runtime symbol files
 │   └── test_symbols.py                # symbol regression tests
 ├── generated/
-│   ├── symbols_prefixed.yaml          # generated /code symbol preset
-│   └── symbols_direct.txt             # generated bare-code stabledb table
+│   ├── symbols_prefixed.yaml          # generated /code symbol preset (single-letter & numeric + overlay)
+│   ├── symbols_direct.txt             # generated bare-code stabledb table
+│   └── symbols_slash.dict.yaml        # generated 2+ letter merged slash-symbol completion dictionary
 ├── FEATURES.md                        # rime-frost native & personal feature quick reference
 └── README.md
 
@@ -40,11 +42,13 @@ The rime-frost repository remains the upstream source for schemas, dictionaries,
 ├── weasel.custom.yaml                 -> dotfiles (Windows only)
 ├── rime_frost.custom.yaml             -> dotfiles
 ├── melt_eng.custom.yaml               -> dotfiles
+├── symbols_slash.schema.yaml          -> dotfiles
 ├── personal_words.dict.yaml           -> dotfiles/dictionaries
 ├── personal_en.dict.yaml              -> dotfiles/dictionaries
 ├── personal_melt_eng.dict.yaml        -> dotfiles/dictionaries
 ├── symbols_prefixed.yaml              -> dotfiles/generated
 ├── symbols_direct.txt                 -> dotfiles/generated
+├── symbols_slash.dict.yaml            -> dotfiles/generated
 ├── opencc/personal_terms.json         -> dotfiles/opencc
 ├── opencc/personal_terms.txt          -> dotfiles/opencc
 ├── lua/personal_en_rank.lua           -> dotfiles/lua
@@ -106,7 +110,7 @@ git describe --tags --always
 
 Resolve the intended stable release to its exact revision and review the transition before checking it out. Preserve local changes and untracked runtime assets. Do **not** use `git clean -fd` in the Rime user directory without reviewing the result first. Personal symlinks, `*.userdb/`, and external model files may be untracked by the rime-frost repository.
 
-After updating rime-frost, also check whether upstream `melt_eng.dict.yaml` changed its `import_tables` sub-table list; if so, keep `dictionaries/personal_melt_eng.dict.yaml` synchronized because `librime` does not recursively expand nested `import_tables`.
+After updating rime-frost, also check whether upstream `melt_eng.dict.yaml` changed its `import_tables` sub-table list (if so, keep `dictionaries/personal_melt_eng.dict.yaml` synchronized because `librime` does not recursively expand nested `import_tables`), and re-run `python3 tools/generate_symbols.py` + `python3 tools/test_symbols.py` whenever upstream `symbols_v.yaml` changes so `generated/symbols_slash.dict.yaml` stays in sync.
 
 ## Configuration files
 
@@ -156,10 +160,11 @@ rime-frost-specific overrides currently include:
 - mount `simplifier@personal_terms` (OpenCC, default ON) for Chinese-to-abbreviation/unit term conversion;
 - mount `lua_processor@*smart_spacer*processor` and `lua_filter@*smart_spacer` (default ON, toggleable via `auto_space` in the `F4` menu) for natural-language CN/EN auto-spacing;
 - replace `punctuator/symbols` with the generated prefixed symbol preset;
-- keep slash-symbol recognition compatible with rime-frost's pure-letter codes;
+- keep single-letter and numeric slash symbols (`/a`–`/z`, `/A`–`/Z`, `/0`–`/10`) on `punctuator` (`recognizer/patterns/punct: "^/([0-9]|10|[A-Za-z])$"`), exact match only;
+- route 2+ letter slash codes (`recognizer/patterns/symbols_prefix: "^/[A-Za-z]{2,}$"`) to `table_translator@symbols_prefix` backed by `symbols_slash.schema.yaml` + `generated/symbols_slash.dict.yaml` (`enable_completion: true`, `enable_sentence: false`, `enable_user_dict: false`) for native prefix completion with `~suffix` hints and `uniquifier` deduplication;
 - change `radical_lookup` prefix from `u` to case-sensitive `uU` so lowercase `u`-prefixed English words (`usb`, `user`, `unit`, `update`) work normally;
 - remove `recognizer/patterns/calculator` (`~`) so `v`/`V`-prefixed English words (`vision`, `version`, `Vision`) work normally with number-key selection without coupling to upstream `engine/translators` order;
-- append a `table_translator@symbols_direct` translator for the reviewed bare-code subset.
+- append `table_translator@symbols_direct` (reviewed bare-code subset) and `table_translator@symbols_prefix` (2+ letter slash-symbol prefix completion).
 
 The main Chinese translator continues to use the upstream `rime_frost` dictionary and `rime_frost.userdb`, and `custom_phrase` keeps rime-frost's upstream defaults. The personal pack extends `translator` without modifying upstream dictionaries; direct symbols do **not** replace the main dictionary.
 
@@ -274,27 +279,33 @@ micro
 angstrom
 ```
 
-### Prefixed symbols
+### Prefixed symbols & prefix completion
 
-The generator produces:
+The generator produces two slash-symbol artifacts:
 
 ```text
-generated/symbols_prefixed.yaml
+generated/symbols_prefixed.yaml   # inherits symbols_v:/symbols + overlays personal /code mappings
+generated/symbols_slash.dict.yaml # merged upstream symbols_v + personal catalog for 2+ letter codes
 ```
 
-It inherits rime-frost's existing `symbols_v:/symbols` table and overlays the catalog's `/code` mappings.
+- **Single-letter & numeric codes** (`/a`–`/z`, `/A`–`/Z`, `/0`–`/10`): handled by `punctuator` (exact match only; continuing to type a second letter seamlessly transitions into prefix completion).
+- **2+ letter alphabetic codes** (`^/[A-Za-z]{2,}$`): handled by compiled `table_translator@symbols_prefix` (`symbols_slash.schema.yaml` + `generated/symbols_slash.dict.yaml`, `enable_completion: true`, `enable_sentence: false`, `enable_user_dict: false`). Exact-match candidates always appear first in their original order, followed by shorter-extension completions with native `~suffix` hints, deduplicated by `uniquifier` and never written to userdb.
 
 Examples:
 
 ```text
+/d          -> ď ḋ ᵈ đ ƌ ...  (exact single-letter only)
+/de         -> ⌦(~l) ℃(~gc) ℉(~gf) δ(~lta) Δ(~lta) °(~gree)
+/deg        -> ℃(~c) ℉(~f) °(~ree)
+/degree     -> ° ℃ ℉
+/du         -> ° °C °F ✓(~i) ✔(~i) ✅(~i) ...
+/sq         -> √(~rt) ∛(~rt) ∜(~rt) □(~uare) ■(~uare)
 /alpha      -> α Α
 /pi         -> π ϖ Π
-/vartheta   -> ϑ
-/sqrt       -> √ ∛ ∜
 /angstrom   -> Å
 ```
 
-Existing rime-frost symbol entry points such as `/xl`, `/sx`, and `/jt` remain available through the inherited `symbols_v` table.
+Existing rime-frost symbol entry points such as `/xl`, `/sx`, and `/jt` remain available and also participate in 2+ letter prefix completion.
 
 ### Direct symbols
 
@@ -412,12 +423,11 @@ python3 tools/test_symbols.py
 Current expected validation baseline:
 
 ```text
-151 symbol codes
-23 direct codes
+151 master codes (23 direct); 395 upstream codes; 480 merged 2+ letter codes
 all symbol regression tests: OK
 ```
 
-`generate_symbols.py` uses only the Python standard library. It validates the constrained master format, rejects duplicate codes, and regenerates both runtime symbol files atomically.
+`generate_symbols.py` uses only the Python standard library. It validates the constrained master format, parses upstream `symbols_v.yaml` using a constrained parser tailored to rime-frost's current flat flow-list format (override path via `--upstream-symbols PATH` or `RIME_UPSTREAM_SYMBOLS`), rejects duplicate codes, and regenerates all three runtime symbol files atomically. Note that this parser is not a general-purpose YAML parser and does not guarantee recognizing or rejecting all other YAML syntax.
 
 `test_symbols.py` currently checks:
 
@@ -426,7 +436,9 @@ all symbol regression tests: OK
 - exact direct subset;
 - ASCII alphabetic-only codes;
 - representative mappings across major categories;
-- exact generated-file equivalence with the master catalog;
+- exact generated-file equivalence for `symbols_prefixed.yaml`, `symbols_direct.txt`, and `symbols_slash.dict.yaml`;
+- exclusion of single-letter and numeric codes from `symbols_slash.dict.yaml` and personal override precedence (`/cap`, `/pi`, `/xi`);
+- rejection of representative unsupported or malformed upstream `symbols_v.yaml` formats (outside the supported flat flow-list format);
 - prefixed output contains every `/code` entry;
 - direct output contains the expected number of candidate rows.
 
@@ -458,10 +470,10 @@ shasum -a 256 ~/Library/Rime/wanxiang-lts.gram
 ### User data protection: fresh install vs. existing environment
 
 - **Default rule (protect user data)**: Never delete `*.userdb/`, `user.yaml`, `installation.yaml`, or `sync/` by default. Any clean wipe without backup is only performed under an explicit one-off authorization and is **not** standard deployment behavior.
-- **Fresh machine**: Install Squirrel/Weasel first, clone `rime-frost` at a reviewed official stable release tag into an empty Rime user directory, place `wanxiang-lts.gram`, generate symbols, create the 13 symlinks, and deploy.
+- **Fresh machine**: Install Squirrel/Weasel first, clone `rime-frost` at a reviewed official stable release tag into an empty Rime user directory, place `wanxiang-lts.gram`, generate symbols, create the 15 symlinks, and deploy.
 - **Migrating an existing Rime directory**:
   1. Back up the entire existing Rime user directory (especially `*.userdb/`, `user.yaml`, `installation.yaml`, and any custom files) before making changes.
-  2. Keep `*.userdb/`, `user.yaml`, and `installation.yaml` in place; only update `rime-frost` upstream files, `wanxiang-lts.gram`, and the 13 personal symlinks.
+  2. Keep `*.userdb/`, `user.yaml`, and `installation.yaml` in place; only update `rime-frost` upstream files, `wanxiang-lts.gram`, and the 15 personal symlinks.
   3. Never copy `*.userdb/`, `build/`, or `installation.yaml` across different machines or operating systems; each machine compiles its own `build/` artifacts and maintains its own installation identity.
 
 ### macOS (Squirrel)
@@ -479,18 +491,20 @@ shasum -a 256 ~/Library/Rime/wanxiang-lts.gram
    python3 tools/generate_symbols.py
    python3 tools/test_symbols.py
    ```
-6. Create the 13 symbolic links from `~/Library/Rime`:
+6. Create the 15 symbolic links from `~/Library/Rime`:
    ```sh
    cd ~/Library/Rime
    ln -sf ../../.config/.dotfiles/rime/default.custom.yaml default.custom.yaml
    ln -sf ../../.config/.dotfiles/rime/squirrel.custom.yaml squirrel.custom.yaml
    ln -sf ../../.config/.dotfiles/rime/rime_frost.custom.yaml rime_frost.custom.yaml
    ln -sf ../../.config/.dotfiles/rime/melt_eng.custom.yaml melt_eng.custom.yaml
+   ln -sf ../../.config/.dotfiles/rime/symbols_slash.schema.yaml symbols_slash.schema.yaml
    ln -sf ../../.config/.dotfiles/rime/dictionaries/personal_words.dict.yaml personal_words.dict.yaml
    ln -sf ../../.config/.dotfiles/rime/dictionaries/personal_en.dict.yaml personal_en.dict.yaml
    ln -sf ../../.config/.dotfiles/rime/dictionaries/personal_melt_eng.dict.yaml personal_melt_eng.dict.yaml
    ln -sf ../../.config/.dotfiles/rime/generated/symbols_prefixed.yaml symbols_prefixed.yaml
    ln -sf ../../.config/.dotfiles/rime/generated/symbols_direct.txt symbols_direct.txt
+   ln -sf ../../.config/.dotfiles/rime/generated/symbols_slash.dict.yaml symbols_slash.dict.yaml
    ln -sf ../../../.config/.dotfiles/rime/opencc/personal_terms.json opencc/personal_terms.json
    ln -sf ../../../.config/.dotfiles/rime/opencc/personal_terms.txt opencc/personal_terms.txt
    ln -sf ../../../.config/.dotfiles/rime/lua/personal_en_rank.lua lua/personal_en_rank.lua
@@ -534,7 +548,7 @@ shasum -a 256 ~/Library/Rime/wanxiang-lts.gram
    python tools\test_symbols.py
    Pop-Location
    ```
-5. **Create all 13 NTFS symbolic links** (in an elevated PowerShell or with Developer Mode enabled):
+5. **Create all 15 NTFS symbolic links** (in an elevated PowerShell or with Developer Mode enabled):
    ```powershell
    $DotfilesRime = Join-Path $env:USERPROFILE ".config\.dotfiles\rime"
    $RimeUserDir  = Join-Path $env:APPDATA "Rime"
@@ -544,11 +558,13 @@ shasum -a 256 ~/Library/Rime/wanxiang-lts.gram
        "weasel.custom.yaml"          = "weasel.custom.yaml"
        "rime_frost.custom.yaml"      = "rime_frost.custom.yaml"
        "melt_eng.custom.yaml"        = "melt_eng.custom.yaml"
+       "symbols_slash.schema.yaml"   = "symbols_slash.schema.yaml"
        "personal_words.dict.yaml"    = "dictionaries\personal_words.dict.yaml"
        "personal_en.dict.yaml"       = "dictionaries\personal_en.dict.yaml"
        "personal_melt_eng.dict.yaml" = "dictionaries\personal_melt_eng.dict.yaml"
        "symbols_prefixed.yaml"       = "generated\symbols_prefixed.yaml"
        "symbols_direct.txt"          = "generated\symbols_direct.txt"
+       "symbols_slash.dict.yaml"     = "generated\symbols_slash.dict.yaml"
        "opencc\personal_terms.json"  = "opencc\personal_terms.json"
        "opencc\personal_terms.txt"   = "opencc\personal_terms.txt"
        "lua\personal_en_rank.lua"    = "lua\personal_en_rank.lua"
@@ -564,13 +580,13 @@ shasum -a 256 ~/Library/Rime/wanxiang-lts.gram
        New-Item -ItemType SymbolicLink -Path $linkPath -Target $targetPath | Out-Null
    }
    ```
-6. **Deploy Weasel** (dynamically locates `WeaselRoot` from the registry without hardcoding a drive letter or version directory):
+6. **Deploy Weasel** (dynamically locates `WeaselRoot` from the registry without hardcoding a drive letter or version directory, and waits for dictionary compilation to complete):
    ```powershell
    $WeaselRoot = (Get-ItemProperty -Path `
        "HKLM:\SOFTWARE\WOW6432Node\Rime\Weasel", `
        "HKLM:\SOFTWARE\Rime\Weasel" `
        -ErrorAction SilentlyContinue | Select-Object -First 1).WeaselRoot
-   & (Join-Path $WeaselRoot "WeaselDeployer.exe") /deploy
+   Start-Process -FilePath (Join-Path $WeaselRoot "WeaselDeployer.exe") -ArgumentList "/deploy" -Wait
    ```
 7. On the Windows desktop, verify input behavior against the validation checklist below. Because active files are symbolic links, future edits in the dotfiles repository take effect on the next deploy.
 
@@ -587,6 +603,7 @@ After a configuration change or upstream update, verify:
 - `nami` offers `1. 纳米 2. nm` and `weimi` offers `1. 微米 2. μm`, while `namijishu` and `yibainami` stay clean;
 - smart auto-space inserts spaces for `Hello World`, `使用 API`, `使用 vision`, `使用 USB`, `使用 nm`, `使用 μm`, `μm 工艺`, `FPGA 传感器` while keeping `405nm`, `10μm`, `5G`, `RTX4090`, `FPGA。`, `(NA)`, `NA=0.25`, `α=30°`, `使用α` compact, and toggles via `F4` (`空格开/关`);
 - lowercase `u`-prefixed English words (`usb`, `user`, `unit`, `update`) and `v`/`V`-prefixed English words (`vision`, `version`, `Vision`) appear and select normally, `uUhuohuo` triggers radical lookup with pinyin hints, and `U4e00` / `R123` / `N20261210` still work;
+- `/d` shows only exact single-letter candidates (no prefix completion), while `/de`, `/deg`, `/sq` show prefix completions with `~suffix` hints, `/degree` shows `° ℃ ℉` exact first, `/du` keeps `° °C °F` before completions, and `/1` / `/10` stay exact-only;
 - `/alpha`, `/pi`, `/sqrt`, `/angstrom` and representative slash symbols work;
 - existing rime-frost symbol browsers such as `/xl`, `/sx`, and `/jt` still work;
 - direct symbols such as `alpha`, `lambda`, and `omega` appear;
@@ -606,6 +623,7 @@ After a configuration change or upstream update, verify:
 | Long-sentence grammar degrades or logs report missing grammar | `wanxiang-lts.gram` missing, misnamed, or truncated | Re-verify filename and SHA-256 in the Rime user directory, then redeploy. |
 | Windows symlink creation fails with access denied | Non-elevated PowerShell without Developer Mode | Re-run in an elevated PowerShell (Run as Administrator) or enable Windows Developer Mode. |
 | Personal English words disappear after updating `rime-frost` | Upstream `melt_eng.dict.yaml` changed its `import_tables` list | Sync `dictionaries/personal_melt_eng.dict.yaml`'s `import_tables` with upstream `melt_eng.dict.yaml`, then redeploy. |
+| 2+ letter slash-symbol completion is missing or stale after updating `rime-frost` | `symbols_slash.dict.yaml` not regenerated or `symbols_slash.{table,prism}.bin` not compiled | Re-run `python3 tools/generate_symbols.py` + `test_symbols.py`, verify both `symbols_slash` symlinks, and redeploy (with `-Wait` on Windows). |
 | Changes deployed via SSH do not appear in Windows apps | Session 0 vs. Desktop Session isolation | Trigger **Weasel tray → Deploy** (or restart `WeaselServer`) from the interactive Windows desktop. |
 | Regression after a config or upstream update | Broken patch or incompatible upstream revision | Revert the dotfiles commit (`git checkout` in dotfiles) or roll back `rime-frost` (`git checkout <previous-tag>`), preserve `*.userdb/`, and redeploy. |
 
@@ -619,6 +637,7 @@ squirrel.custom.yaml
 weasel.custom.yaml
 rime_frost.custom.yaml
 melt_eng.custom.yaml
+symbols_slash.schema.yaml
 dictionaries/personal_words.dict.yaml
 dictionaries/personal_en.dict.yaml
 dictionaries/personal_melt_eng.dict.yaml
@@ -638,6 +657,7 @@ Derived symbol artifacts:
 ```text
 generated/symbols_prefixed.yaml
 generated/symbols_direct.txt
+generated/symbols_slash.dict.yaml
 ```
 
 Runtime / external state not owned by this personal configuration layer includes:

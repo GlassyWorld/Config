@@ -1,0 +1,14 @@
+# symbols_slash.schema.yaml
+# Minimal dependency schema for compiling generated/symbols_slash.dict.yaml
+# encoding: utf-8
+
+schema:
+  schema_id: symbols_slash
+  name: symbols_slash
+  version: "1.0"
+
+speller:
+  alphabet: zyxwvutsrqponmlkjihgfedcbaZYXWVUTSRQPONMLKJIHGFEDCBA/
+
+translator:
+  dictionary: symbols_slash

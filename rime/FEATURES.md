@@ -29,7 +29,7 @@ Quick reference for **rime-frost** (macOS `7dacb0c` / Windows `1.0.6`, full piny
 | **Personal EN vocabulary** | Lowercase abbreviations/terms (`cmos`→`CMOS`, `na`→`2.NA`, `nm`→`2.nm`, `um`→`μm`, `opencv`→`OpenCV`) | `dictionaries/personal_en.dict.yaml` + `personal_melt_eng.dict.yaml` + `melt_eng.custom.yaml` + `lua/personal_en_rank.lua` |
 | **Professional term conversion** | Chinese term expands to abbreviation/unit (e.g. `nami` → `1.纳米 2.nm`) | `opencc/personal_terms.json` + `opencc/personal_terms.txt` (`simplifier@personal_terms`, default ON) |
 | **Smart CN/EN auto-space** | Spaces EN↔EN and CN↔EN; keeps digits/units, models, punct, paths, symbols compact | `lua/smart_spacer.lua` (`auto_space` switch in `F4` menu, default ON) |
-| **Prefixed symbols** | `/alpha`, `/sqrt`, `/angstrom`, plus upstream `/xl`, `/sx`, `/jt` | `symbols/symbols-master.yaml` → `generated/symbols_prefixed.yaml` |
+| **Prefixed symbols & completion** | Exact `/d`, `/1`, `/10`; 2+ letter prefix completion (`/de`, `/deg`, `/sq`, `/du` with `~suffix` hints), plus upstream `/xl`, `/sx`, `/jt` | `symbols/symbols-master.yaml` + upstream `symbols_v.yaml` → `generated/symbols_prefixed.yaml`, `generated/symbols_slash.dict.yaml`, `symbols_slash.schema.yaml` |
 | **Direct Greek symbols** | 23 bare codes (`alpha`, `lambda`, `omega`, …) | `symbols/symbols-master.yaml` → `generated/symbols_direct.txt` (`stabledb`) |
 
 ## 3. Shortcuts & Switches

@@ -15,9 +15,14 @@ patch:
   punctuator/symbols:
     __include: symbols_prefixed:/symbols
 
-  # Keep rime-frost's slash-symbol recognition semantics: custom symbol codes
-  # are alphabetic, while number keys remain available for candidate selection.
-  recognizer/patterns/punct: "^/([0-9]|10|[A-Za-z]+)$"
+  # Keep single-letter and numeric slash symbols on punctuator (exact match only),
+  # and route 2+ letter slash codes to table_translator@symbols_prefix for native
+  # prefix completion while keeping number keys free for candidate selection.
+  recognizer/patterns/punct: "^/([0-9]|10|[A-Za-z])$"
+  recognizer/patterns/symbols_prefix: "^/[A-Za-z]{2,}$"
+
+  schema/dependencies/+:
+    - symbols_slash
 
   # Free lowercase u-prefixed English words (usb, user, unit, update) by
   # changing radical lookup trigger from u to case-sensitive uU.
@@ -27,11 +32,11 @@ patch:
   # Remove calculator recognizer pattern to free v/V for normal English input.
   recognizer/patterns/calculator: ~
 
-  # Exact-match direct symbols generated from entries with direct: true.
-  # Loaded through stabledb like custom_phrase: no compiled dictionary, no learning,
-  # no completion, and no sentence generation.
+  # Exact-match direct symbols (stabledb) + 2+ letter slash-symbol prefix completion
+  # (compiled table_translator without learning or sentence generation).
   engine/translators/+:
     - table_translator@symbols_direct
+    - table_translator@symbols_prefix
 
   symbols_direct:
     dictionary: ""
@@ -39,6 +44,14 @@ patch:
     db_class: stabledb
     enable_completion: false
     enable_sentence: false
+    initial_quality: 2.0
+
+  symbols_prefix:
+    tag: symbols_prefix
+    dictionary: symbols_slash
+    enable_completion: true
+    enable_sentence: false
+    enable_user_dict: false
     initial_quality: 2.0
 
   melt_eng/dictionary: personal_melt_eng
