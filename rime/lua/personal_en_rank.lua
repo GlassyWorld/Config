@@ -7,6 +7,7 @@
 local M = {}
 
 local MAX_SCAN = 1500
+local MAX_CN_PEEK = 20
 
 local function load_personal_en(user_dir)
     local map = {}
@@ -48,6 +49,18 @@ local function is_full_pinyin(cand)
     end
     local pinyin = comment:match("［([^］]+)］")
     return pinyin ~= nil and pinyin == preedit
+end
+
+-- Identify an applicable full-span Chinese candidate (before corrector strips ［pinyin］).
+local function is_chinese_cand(cand, code_len)
+    if cand.type == "table" or cand.type == "completion" then
+        return false
+    end
+    if cand.start ~= 0 or cand._end ~= code_len then
+        return false
+    end
+    local comment = cand.comment
+    return comment ~= nil and comment:find("［", 1, true) ~= nil
 end
 
 function M.init(env)
@@ -94,9 +107,38 @@ function M.func(input, env)
         return
     end
 
-    -- Already rank 1: yield immediately without reordering.
+    -- Already rank 1: for 3+ letter codes keep rank 1 immediately; for 2-letter
+    -- codes peek ahead for an applicable Chinese candidate so engines that score
+    -- melt_eng ahead of 2-letter jianpin (e.g. librime 1.13.x on nm/cm/ms) still
+    -- keep Chinese rank 1 and place the personal English term at rank 2.
     if #buffered == 0 then
-        yield(matched)
+        if code_len <= 2 then
+            local skipped = {}
+            local cn_first = nil
+            local peeked = 0
+            for cand in input:iter() do
+                peeked = peeked + 1
+                if is_chinese_cand(cand, code_len) then
+                    cn_first = cand
+                    break
+                end
+                skipped[#skipped + 1] = cand
+                if peeked >= MAX_CN_PEEK then
+                    break
+                end
+            end
+            if cn_first then
+                yield(cn_first)
+                yield(matched)
+            else
+                yield(matched)
+            end
+            for i = 1, #skipped do
+                yield(skipped[i])
+            end
+        else
+            yield(matched)
+        end
         for cand in input:iter() do
             yield(cand)
         end

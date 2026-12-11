@@ -1,6 +1,6 @@
 # Rime / rime-frost Native Feature Quick Reference
 
-Quick reference for the currently installed **rime-frost** (`7dacb0c`, full pinyin) combined with personal overrides in this directory.
+Quick reference for **rime-frost** (macOS `7dacb0c` / Windows `1.0.6`, full pinyin) combined with personal overrides in this directory.
 
 ## 1. Enabled Native Features
 

@@ -1,6 +1,6 @@
 # Rime
 
-Personal Rime / Squirrel configuration layered on top of **rime-frost**.
+Personal Rime configuration layered on top of **rime-frost** (macOS **Squirrel** & Windows **Weasel**).
 
 The rime-frost repository remains the upstream source for schemas, dictionaries, Lua logic, bundled symbol tables, and other runtime resources. This directory tracks personal configuration decisions and reproducible source files that should survive machine migration and upstream updates.
 
@@ -9,7 +9,8 @@ The rime-frost repository remains the upstream source for schemas, dictionaries,
 ```text
 ~/.config/.dotfiles/rime/              # personal source of truth
 ├── default.custom.yaml                # global Rime behavior overrides
-├── squirrel.custom.yaml               # Squirrel appearance overrides
+├── squirrel.custom.yaml               # macOS Squirrel appearance overrides
+├── weasel.custom.yaml                 # Windows Weasel appearance & app overrides
 ├── rime_frost.custom.yaml             # rime-frost language / symbol overrides
 ├── melt_eng.custom.yaml               # melt_eng dictionary override (personal_melt_eng)
 ├── dictionaries/
@@ -33,9 +34,10 @@ The rime-frost repository remains the upstream source for schemas, dictionaries,
 ├── FEATURES.md                        # rime-frost native & personal feature quick reference
 └── README.md
 
-~/Library/Rime/                        # active Rime user directory / rime-frost repo
+~/Library/Rime/ (macOS) or %APPDATA%\Rime\ (Windows)  # active Rime user directory / rime-frost
 ├── default.custom.yaml                -> dotfiles
-├── squirrel.custom.yaml               -> dotfiles
+├── squirrel.custom.yaml               -> dotfiles (macOS only)
+├── weasel.custom.yaml                 -> dotfiles (Windows only)
 ├── rime_frost.custom.yaml             -> dotfiles
 ├── melt_eng.custom.yaml               -> dotfiles
 ├── personal_words.dict.yaml           -> dotfiles/dictionaries
@@ -61,41 +63,48 @@ For a quick lookup of enabled upstream capabilities, shortcuts, and personal ext
 
 Generated files under `generated/` are derived artifacts. Do not edit them manually; regenerate them from `symbols/symbols-master.yaml`.
 
-## Upstream
+## Verified baseline & upstream
 
-The active Rime directory is also the rime-frost Git repository:
+Official upstream sources:
 
-```text
-~/Library/Rime
-```
+- **rime-frost** (schemas, dictionaries, Lua): `https://github.com/gaboolic/rime-frost`
+- **Squirrel** (macOS frontend + bundled librime): `https://github.com/rime/squirrel/releases`
+- **Weasel** (Windows frontend + bundled librime): `https://github.com/rime/weasel/releases`
+- **Wanxiang grammar model (LMDG)**: `https://github.com/amzxyz/RIME-LMDG/releases`
 
-Upstream repository:
+### Verified baseline (exact tested versions)
 
-```text
-https://github.com/gaboolic/rime-frost
-```
+The table below records the exact component revisions verified on both platforms. It serves as a reproducible known-good baseline, distinct from the ongoing update policy below:
+
+| Component | macOS (Squirrel) | Windows (Weasel) |
+| --- | --- | --- |
+| Frontend & bundled engine | Squirrel `1.1.2` (`librime 1.16.0`) | Weasel `0.17.4` (`librime 1.13.1`) |
+| `rime-frost` revision | `7dacb0ca864863b082f8e5f553cfa6dac5eb5d51` (`1.0.4-84-g7dacb0c`) | Tag `1.0.6` (`ef60dadd8bec975279adc13407bb7642472dffce`) |
+| Grammar model | `wanxiang-lts.gram` (`201082924` bytes, SHA-256 below) | Identical `wanxiang-lts.gram` |
+| Active user directory | `~/Library/Rime` | `%APPDATA%\Rime` |
+
+> For any **new** macOS or Windows installation, use the latest reviewed official stable release tag of `rime-frost` (e.g. `1.0.6`) and the latest official stable Squirrel/Weasel release rather than reproducing the historical macOS `7dacb0c` commit.
 
 rime-frost should be updated independently of this dotfiles repository.
 
 ### Maintenance policy: stable leading edge
 
-- Actively track the latest officially released, mutually compatible stable versions of rime-frost, Squirrel (including its bundled librime and plugins), and the simplified-Chinese Wanxiang grammar model. Stable releases are the target, not merely the newest commits or largest model.
+- Actively track the latest officially released, mutually compatible stable versions of rime-frost, Squirrel/Weasel (including bundled librime and plugins), and the simplified-Chinese Wanxiang grammar model. Stable releases are the target, not merely the newest commits or largest model.
 - Exclude Alpha, Beta, RC, Nightly, unreleased branch heads and experimental model releases. For rolling release assets such as LTS, verify the publisher's stability designation and record the exact asset identity, date and checksum; a release tag alone does not establish stability.
-- Treat Squirrel and its bundled engine/plugins as a compatible release unit. Do not replace the bundled engine independently just to acquire a new feature.
+- Treat Squirrel/Weasel and their bundled engine/plugins as a compatible release unit. Do not replace the bundled engine independently just to acquire a new feature.
 - Prefer upstream-native functionality and keep personal patches limited to personal intent. Actively adopt useful stable features and remove obsolete overrides when equivalent upstream behavior is available. Preserve full-pinyin input and personal vocabulary, symbol and appearance behavior; implementation details may evolve.
 - Before updating, compare the actual installed state with official stable releases, inspect compatibility and patch conflicts, and establish a rollback path. Do not downgrade a working installation merely to conform to this policy; if it is ahead of the latest stable release, assess the deviation explicitly and await an eligible upgrade or a deliberate rollback decision.
 - Protect user learning data, personal files and symlinks. Record the selected upstream revision and external model identity for reproducibility. After each changed component is deployed, perform the applicable validation checklist and check actual runtime loading; revert the changed component if regressions occur.
 
-For rime-frost, fetch and inspect official release tags rather than blindly pulling the default branch:
+For rime-frost, fetch and inspect official release tags rather than blindly pulling the default branch (run in `~/Library/Rime` on macOS or `%APPDATA%\Rime` on Windows):
 
 ```sh
-cd ~/Library/Rime
 git fetch origin --tags
 git status --short
 git describe --tags --always
 ```
 
-Resolve the intended stable release to its exact revision and review the transition before checking it out. Preserve local changes and untracked runtime assets. Do **not** use `git clean -fd` in this directory without reviewing the result first. Personal symlinks and external model files may be untracked by the rime-frost repository.
+Resolve the intended stable release to its exact revision and review the transition before checking it out. Preserve local changes and untracked runtime assets. Do **not** use `git clean -fd` in the Rime user directory without reviewing the result first. Personal symlinks, `*.userdb/`, and external model files may be untracked by the rime-frost repository.
 
 After updating rime-frost, also check whether upstream `melt_eng.dict.yaml` changed its `import_tables` sub-table list; if so, keep `dictionaries/personal_melt_eng.dict.yaml` synchronized because `librime` does not recursively expand nested `import_tables`.
 
@@ -124,6 +133,15 @@ macOS Squirrel appearance configuration:
 - current Squirrel layout keys for border, spacing, corners, and shadow.
 
 The file intentionally avoids old Squirrel layout keys that are no longer supported.
+
+### `weasel.custom.yaml`
+
+Windows Weasel (小狼毫) appearance and app-level configuration (independent from `squirrel.custom.yaml`):
+
+- horizontal candidate list and inline preedit;
+- `Noto Sans SC` and `Segoe UI Emoji` fonts;
+- Catppuccin color scheme (matching Squirrel's `0xBBGGRR` palette);
+- `app_options/windowsterminal.exe: { ascii_mode: true }`.
 
 ### `rime_frost.custom.yaml`
 
@@ -174,9 +192,15 @@ Personal incremental English vocabulary integrated via `import_tables` aggregati
 Lightweight local candidate ranker (`engine/filters/@before 0`, before `corrector`):
 
 - **Single source of truth**: reads `personal_en.dict.yaml` once at initialization and caches `code -> {words}`; adding a new English term requires no separate pin list.
-- **Exact distinction**: inspects `rime_frost`'s `［pinyin］` spelling hint comment before `corrector` strips it — if rank 1 is complete Chinese pinyin (`comment_pinyin == preedit`, e.g. `na`→`那`) or a 2-letter Chinese jianpin (`nm`→`那么`, `cm`→`层面`, `ms`→`模式`), Chinese stays rank 1 and the personal English match moves to rank 2; for 3+ letter personal abbreviations/terms conflicting only with Chinese jianpin (`cmos`, `pcb`, `llm`, `mpa`, `opencv`, `obsidian`, `pytorch`), the personal English match moves to rank 1 (while `reduce_english_filter` still applies downstream, e.g. `led`→`1. 了点 2. LED`).
-- **Scope & decoupling**: fast O(1) passthrough for all non-target inputs; preserves original candidate userdata objects and learning behavior; decoupled from dictionary mounting (`import_tables` vs `packs`).
+- **Exact distinction & cross-platform consistency**: inspects `rime_frost`'s `［pinyin］` spelling hint comment before `corrector` strips it — if rank 1 is complete Chinese pinyin (`comment_pinyin == preedit`, e.g. `na`→`那`) or a 2-letter Chinese jianpin (`nm`→`那么`, `cm`→`层面`, `ms`→`模式`), Chinese stays rank 1 and the personal English match moves to rank 2. When a 2-letter personal English match arrives at rank 1 (as happens on `librime 1.13.1` where some 2-letter jianpin scores sit slightly below `melt_eng`), the filter peeks ahead up to 20 candidates for an applicable Chinese candidate (`is_chinese_cand`) and keeps Chinese at rank 1 and English at rank 2, while preserving rank 1 for non-conflicting codes (`um`, `mv`, `uv`, `ir`, `ic`). For 3+ letter personal abbreviations/terms conflicting only with Chinese jianpin (`cmos`, `pcb`, `llm`, `mpa`, `opencv`, `obsidian`, `pytorch`), the personal English match moves to rank 1 (while `reduce_english_filter` still applies downstream, e.g. `led`→`1. 了点 2. LED`).
+- **Scope, boundaries & decoupling**: fast O(1) passthrough for all non-target inputs; preserves original candidate userdata objects and learning behavior; decoupled from dictionary mounting (`import_tables` vs `packs`); no OS- or engine-version-specific branches. Boundaries: relies on `@before 0` placement before `corrector` strips spelling comments, operates only on exact lowercase matches from `personal_en.dict.yaml`, and does not deduplicate repeated candidates.
 - **Native replacement condition (Stable Leading Edge)**: if a future official release of `librime` / `rime-frost` provides native per-pack/per-entry quality control or native full-pinyin vs jianpin precedence that equivalently satisfies these ranking goals, adopt the native mechanism and remove `lua/personal_en_rank.lua`.
+
+## Cross-platform compatibility notes
+
+- **Engine scoring differences (`librime 1.13.1` vs `1.16.0`)**: Weasel `0.17.4` (`librime 1.13.1`) and Squirrel `1.1.2` (`librime 1.16.0`) score certain 2-letter Chinese jianpin slightly differently relative to `melt_eng` (`1.0`). The shared `personal_en_rank.lua` peek logic normalizes 2-letter personal English rankings across both engines without platform branches.
+- **Upstream dictionary differences**: If two machines run different `rime-frost` revisions (e.g. `1.0.6` vs `7dacb0c`), minor upstream candidate differences are expected (for example, `us` shows `1. μs` on `1.0.6`, whereas `7dacb0c` has a Chinese entry at rank 1 and `μs` at rank 2). Both follow the same rule: Chinese first when an applicable Chinese candidate exists, English first otherwise.
+- **Frontend independence**: `squirrel.custom.yaml` and `weasel.custom.yaml` are maintained independently for OS-specific fonts, layout keys, and `app_options`. All language, dictionary, OpenCC, Lua, and symbol layers are shared verbatim.
 
 ### `opencc/personal_terms.json` and `opencc/personal_terms.txt`
 
@@ -410,73 +434,145 @@ all symbol regression tests: OK
 
 The current grammar model is:
 
-```text
-wanxiang-lts.gram
-```
+- **Official source**: `https://github.com/amzxyz/RIME-LMDG/releases` (verify the release notes for the official stable simplified-Chinese LTS asset; exclude assets marked public-test / beta)
+- **Filename in Rime user directory**: `wanxiang-lts.gram` (`~/Library/Rime/wanxiang-lts.gram` on macOS, `%APPDATA%\Rime\wanxiang-lts.gram` on Windows)
+- **Verified size**: `201082924` bytes (~191.8 MiB)
+- **Verified SHA-256**: `a68b8f8442cee33598837127e2a27f40b68b96d1ec02cd14c4aa9e63f902ce5e`
 
-It lives in:
+The model binary is intentionally not stored in the dotfiles repository because it is a large external dependency. `rime_frost.custom.yaml` references it by name (`grammar/language: wanxiang-lts`). If an upstream download uses a different filename (such as `wanxiang-lts-zh-hans.gram`), either rename it to `wanxiang-lts.gram` or update `grammar/language` accordingly.
 
-```text
-~/Library/Rime/wanxiang-lts.gram
-```
-
-The model binary is intentionally not stored in the dotfiles repository because it is a large external dependency.
-
-`rime_frost.custom.yaml` records the dependency by name:
-
-```yaml
-grammar:
-  language: wanxiang-lts
-```
-
-A restored machine therefore needs a compatible `wanxiang-lts.gram` file before redeployment.
-
-## Active symlinks
-
-From `~/Library/Rime`:
+Verify model integrity before deploying:
 
 ```sh
-ln -s ../../.config/.dotfiles/rime/default.custom.yaml default.custom.yaml
-ln -s ../../.config/.dotfiles/rime/squirrel.custom.yaml squirrel.custom.yaml
-ln -s ../../.config/.dotfiles/rime/rime_frost.custom.yaml rime_frost.custom.yaml
-ln -s ../../.config/.dotfiles/rime/melt_eng.custom.yaml melt_eng.custom.yaml
-ln -s ../../.config/.dotfiles/rime/dictionaries/personal_words.dict.yaml personal_words.dict.yaml
-ln -s ../../.config/.dotfiles/rime/dictionaries/personal_en.dict.yaml personal_en.dict.yaml
-ln -s ../../.config/.dotfiles/rime/dictionaries/personal_melt_eng.dict.yaml personal_melt_eng.dict.yaml
-ln -s ../../.config/.dotfiles/rime/generated/symbols_prefixed.yaml symbols_prefixed.yaml
-ln -s ../../.config/.dotfiles/rime/generated/symbols_direct.txt symbols_direct.txt
-ln -s ../../../.config/.dotfiles/rime/opencc/personal_terms.json opencc/personal_terms.json
-ln -s ../../../.config/.dotfiles/rime/opencc/personal_terms.txt opencc/personal_terms.txt
-ln -s ../../../.config/.dotfiles/rime/lua/personal_en_rank.lua lua/personal_en_rank.lua
-ln -s ../../../.config/.dotfiles/rime/lua/smart_spacer.lua lua/smart_spacer.lua
+# macOS
+shasum -a 256 ~/Library/Rime/wanxiang-lts.gram
 ```
 
-Because the active Rime files are symbolic links, editing source files through the dotfiles path immediately changes what the next deployment will consume.
-
-## Restore on a new Mac
-
-1. Restore the main dotfiles repository.
-2. Install Squirrel.
-3. Clone rime-frost into `~/Library/Rime` and select the reviewed official stable release according to the maintenance policy above.
-4. Obtain `wanxiang-lts.gram` separately and place it in `~/Library/Rime`.
-5. Generate and test the symbol artifacts.
-6. Create the thirteen symbolic links shown above.
-7. Use **Squirrel → Deploy**.
-8. Verify Chinese input, personal extension words, professional term conversion, smart auto-space, symbol input, appearance, shortcuts, and long-sentence contextual suggestions.
-
-Example upstream clone (replace `<stable-release-tag>` with the verified official release tag):
-
-```sh
-git clone --branch <stable-release-tag> https://github.com/gaboolic/rime-frost ~/Library/Rime
+```powershell
+# Windows (PowerShell)
+(Get-FileHash "$env:APPDATA\Rime\wanxiang-lts.gram" -Algorithm SHA256).Hash.ToLower()
 ```
 
-Symbol generation after restoring dotfiles:
+## Restore & migration
 
-```sh
-cd ~/.config/.dotfiles/rime
-python3 tools/generate_symbols.py
-python3 tools/test_symbols.py
-```
+### User data protection: fresh install vs. existing environment
+
+- **Default rule (protect user data)**: Never delete `*.userdb/`, `user.yaml`, `installation.yaml`, or `sync/` by default. Any clean wipe without backup is only performed under an explicit one-off authorization and is **not** standard deployment behavior.
+- **Fresh machine**: Install Squirrel/Weasel first, clone `rime-frost` at a reviewed official stable release tag into an empty Rime user directory, place `wanxiang-lts.gram`, generate symbols, create the 13 symlinks, and deploy.
+- **Migrating an existing Rime directory**:
+  1. Back up the entire existing Rime user directory (especially `*.userdb/`, `user.yaml`, `installation.yaml`, and any custom files) before making changes.
+  2. Keep `*.userdb/`, `user.yaml`, and `installation.yaml` in place; only update `rime-frost` upstream files, `wanxiang-lts.gram`, and the 13 personal symlinks.
+  3. Never copy `*.userdb/`, `build/`, or `installation.yaml` across different machines or operating systems; each machine compiles its own `build/` artifacts and maintains its own installation identity.
+
+### macOS (Squirrel)
+
+1. Restore the dotfiles repository to `~/.config/.dotfiles`.
+2. Install the latest official stable **Squirrel** from `https://github.com/rime/squirrel/releases`.
+3. Clone `rime-frost` at a reviewed official stable release tag (e.g. `1.0.6`) into `~/Library/Rime`:
+   ```sh
+   git clone --branch <stable-release-tag> https://github.com/gaboolic/rime-frost ~/Library/Rime
+   ```
+4. Place the verified `wanxiang-lts.gram` in `~/Library/Rime` and check its SHA-256.
+5. Generate and test the symbol artifacts:
+   ```sh
+   cd ~/.config/.dotfiles/rime
+   python3 tools/generate_symbols.py
+   python3 tools/test_symbols.py
+   ```
+6. Create the 13 symbolic links from `~/Library/Rime`:
+   ```sh
+   cd ~/Library/Rime
+   ln -sf ../../.config/.dotfiles/rime/default.custom.yaml default.custom.yaml
+   ln -sf ../../.config/.dotfiles/rime/squirrel.custom.yaml squirrel.custom.yaml
+   ln -sf ../../.config/.dotfiles/rime/rime_frost.custom.yaml rime_frost.custom.yaml
+   ln -sf ../../.config/.dotfiles/rime/melt_eng.custom.yaml melt_eng.custom.yaml
+   ln -sf ../../.config/.dotfiles/rime/dictionaries/personal_words.dict.yaml personal_words.dict.yaml
+   ln -sf ../../.config/.dotfiles/rime/dictionaries/personal_en.dict.yaml personal_en.dict.yaml
+   ln -sf ../../.config/.dotfiles/rime/dictionaries/personal_melt_eng.dict.yaml personal_melt_eng.dict.yaml
+   ln -sf ../../.config/.dotfiles/rime/generated/symbols_prefixed.yaml symbols_prefixed.yaml
+   ln -sf ../../.config/.dotfiles/rime/generated/symbols_direct.txt symbols_direct.txt
+   ln -sf ../../../.config/.dotfiles/rime/opencc/personal_terms.json opencc/personal_terms.json
+   ln -sf ../../../.config/.dotfiles/rime/opencc/personal_terms.txt opencc/personal_terms.txt
+   ln -sf ../../../.config/.dotfiles/rime/lua/personal_en_rank.lua lua/personal_en_rank.lua
+   ln -sf ../../../.config/.dotfiles/rime/lua/smart_spacer.lua lua/smart_spacer.lua
+   ```
+7. Run **Squirrel → Deploy** (or `"/Library/Input Methods/Squirrel.app/Contents/MacOS/Squirrel" --reload`) and complete the validation checklist below.
+
+### Windows (Weasel)
+
+#### Prerequisites
+
+- **Tools**: PowerShell (5.1 or 7+), Git, and Python 3 (standard library only; no third-party packages required).
+- **Fonts**: `Noto Sans SC` (install if absent; `Segoe UI Emoji` is built into Windows 10/11).
+- **Permissions**: Creating NTFS symbolic links requires either an **elevated PowerShell** (Run as Administrator) or **Windows Developer Mode** enabled.
+- **Network**: Reliable HTTPS access to GitHub (`github.com` / `codeload.github.com`) for cloning `rime-frost`, dotfiles, and downloading Weasel and the Wanxiang model. If Git/TLS fails behind a proxy, ensure the system/TUN proxy is active or transfer a release archive / `git bundle` manually.
+
+#### SSH vs. Desktop Session isolation
+
+- Windows OpenSSH sessions run in **Session 0** (non-interactive), whereas the Weasel installer (UAC / TSF text service registration), `WeaselServer.exe`, and system tray run in the interactive **Desktop Session (Session 1+)**.
+- Always run the Weasel installer/uninstaller, UAC prompts, Windows input-method selection, and live typing checks on the **interactive Windows desktop**.
+- Repository cloning, symbol generation, NTFS symlink creation, and offline dictionary compilation (`WeaselDeployer.exe /deploy`) can be executed from either an elevated local PowerShell or an elevated SSH session. After deploying via SSH, if the active desktop tray service does not immediately pick up the new configuration, trigger **Weasel tray → Deploy** (or restart the Weasel server) on the desktop.
+
+#### Step-by-step deployment (PowerShell)
+
+1. **On the Windows desktop**, install the latest official stable **Weasel** (`0.17.4`+) from `https://github.com/rime/weasel/releases`.
+2. **Prepare upstream `rime-frost` and dotfiles** (replace `<stable-release-tag>` with a reviewed official tag such as `1.0.6`, and `<dotfiles-repo-url>` with the dotfiles repository URL; back up `%APPDATA%\Rime` first if migrating an existing installation):
+   ```powershell
+   $DotfilesRime = Join-Path $env:USERPROFILE ".config\.dotfiles\rime"
+   $RimeUserDir  = Join-Path $env:APPDATA "Rime"
+
+   # Fresh install example (clone dotfiles and rime-frost)
+   git clone <dotfiles-repo-url> (Join-Path $env:USERPROFILE ".config\.dotfiles")
+   git clone --branch <stable-release-tag> https://github.com/gaboolic/rime-frost $RimeUserDir
+   ```
+3. **Place and verify `wanxiang-lts.gram`** in `%APPDATA%\Rime`, then confirm its SHA-256 matches the verified hash above.
+4. **Generate and test symbol artifacts** (set `PYTHONUTF8=1` to avoid GBK console encoding errors):
+   ```powershell
+   $env:PYTHONUTF8 = "1"
+   Push-Location $DotfilesRime
+   python tools\generate_symbols.py
+   python tools\test_symbols.py
+   Pop-Location
+   ```
+5. **Create all 13 NTFS symbolic links** (in an elevated PowerShell or with Developer Mode enabled):
+   ```powershell
+   $DotfilesRime = Join-Path $env:USERPROFILE ".config\.dotfiles\rime"
+   $RimeUserDir  = Join-Path $env:APPDATA "Rime"
+
+   $Links = @{
+       "default.custom.yaml"         = "default.custom.yaml"
+       "weasel.custom.yaml"          = "weasel.custom.yaml"
+       "rime_frost.custom.yaml"      = "rime_frost.custom.yaml"
+       "melt_eng.custom.yaml"        = "melt_eng.custom.yaml"
+       "personal_words.dict.yaml"    = "dictionaries\personal_words.dict.yaml"
+       "personal_en.dict.yaml"       = "dictionaries\personal_en.dict.yaml"
+       "personal_melt_eng.dict.yaml" = "dictionaries\personal_melt_eng.dict.yaml"
+       "symbols_prefixed.yaml"       = "generated\symbols_prefixed.yaml"
+       "symbols_direct.txt"          = "generated\symbols_direct.txt"
+       "opencc\personal_terms.json"  = "opencc\personal_terms.json"
+       "opencc\personal_terms.txt"   = "opencc\personal_terms.txt"
+       "lua\personal_en_rank.lua"    = "lua\personal_en_rank.lua"
+       "lua\smart_spacer.lua"        = "lua\smart_spacer.lua"
+   }
+
+   foreach ($item in $Links.GetEnumerator()) {
+       $linkPath   = Join-Path $RimeUserDir $item.Key
+       $targetPath = Join-Path $DotfilesRime $item.Value
+       $parentDir  = Split-Path $linkPath -Parent
+       if (-not (Test-Path $parentDir)) { New-Item -ItemType Directory -Path $parentDir -Force | Out-Null }
+       if (Test-Path $linkPath) { Remove-Item $linkPath -Force }
+       New-Item -ItemType SymbolicLink -Path $linkPath -Target $targetPath | Out-Null
+   }
+   ```
+6. **Deploy Weasel** (dynamically locates `WeaselRoot` from the registry without hardcoding a drive letter or version directory):
+   ```powershell
+   $WeaselRoot = (Get-ItemProperty -Path `
+       "HKLM:\SOFTWARE\WOW6432Node\Rime\Weasel", `
+       "HKLM:\SOFTWARE\Rime\Weasel" `
+       -ErrorAction SilentlyContinue | Select-Object -First 1).WeaselRoot
+   & (Join-Path $WeaselRoot "WeaselDeployer.exe") /deploy
+   ```
+7. On the Windows desktop, verify input behavior against the validation checklist below. Because active files are symbolic links, future edits in the dotfiles repository take effect on the next deploy.
 
 ## Validation checklist
 
@@ -503,6 +599,16 @@ After a configuration change or upstream update, verify:
 - Left Shift and Right Shift behave consistently;
 - `Shift+Space` toggles full-width / half-width mode.
 
+## Common failure recovery
+
+| Symptom | Likely cause | Recovery |
+| --- | --- | --- |
+| Long-sentence grammar degrades or logs report missing grammar | `wanxiang-lts.gram` missing, misnamed, or truncated | Re-verify filename and SHA-256 in the Rime user directory, then redeploy. |
+| Windows symlink creation fails with access denied | Non-elevated PowerShell without Developer Mode | Re-run in an elevated PowerShell (Run as Administrator) or enable Windows Developer Mode. |
+| Personal English words disappear after updating `rime-frost` | Upstream `melt_eng.dict.yaml` changed its `import_tables` list | Sync `dictionaries/personal_melt_eng.dict.yaml`'s `import_tables` with upstream `melt_eng.dict.yaml`, then redeploy. |
+| Changes deployed via SSH do not appear in Windows apps | Session 0 vs. Desktop Session isolation | Trigger **Weasel tray → Deploy** (or restart `WeaselServer`) from the interactive Windows desktop. |
+| Regression after a config or upstream update | Broken patch or incompatible upstream revision | Revert the dotfiles commit (`git checkout` in dotfiles) or roll back `rime-frost` (`git checkout <previous-tag>`), preserve `*.userdb/`, and redeploy. |
+
 ## Repository boundary
 
 Canonical personal source files maintained here include:
@@ -510,6 +616,7 @@ Canonical personal source files maintained here include:
 ```text
 default.custom.yaml
 squirrel.custom.yaml
+weasel.custom.yaml
 rime_frost.custom.yaml
 melt_eng.custom.yaml
 dictionaries/personal_words.dict.yaml
