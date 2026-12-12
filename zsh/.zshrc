@@ -118,6 +118,9 @@ export HOMEBREW_NO_ENV_HINTS=TRUE
 export EDITOR=nvim
 export VISUAL=nvim
 
+# Local zshrc
+[[ -f "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"
+
 # Perl
 eval "$(perl -I$HOME/perl5/lib/perl5 -Mlocal::lib=$HOME/perl5)"
 
