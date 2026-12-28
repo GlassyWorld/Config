@@ -1,47 +1,59 @@
--- lua/plugins/extend-mini-files.lua
+local function windows()
+  local cols = vim.o.columns
+  return {
+    width_nofocus = 20,
+    width_focus = 50,
+    preview = cols >= 120,
+    width_preview = cols >= 200 and 100 or cols >= 160 and 80 or 60,
+  }
+end
+
+local function open(path)
+  local stat = path and path ~= "" and vim.uv.fs_stat(path)
+  if not stat or (stat.type ~= "directory" and stat.type ~= "file") then
+    path = vim.fn.getcwd()
+  end
+  require("mini.files").open(path, true, { windows = windows() })
+end
+
 return {
   "nvim-mini/mini.files",
   keys = {
-    -- 重新映射<Space>e 打开当前文件所在目录
     {
-      "<leader>e", -- 键位序列(<leader> 通常是Space)
+      "<leader>e",
       function()
-        -- 打开 mini.files, vim.api.nvim_buf_get_name(0) 获取当前缓冲区文件名作为路径
-        require("mini.files").open(vim.api.nvim_buf_get_name(0))
+        open(vim.api.nvim_buf_get_name(0))
       end,
-      desc = "打开 mini.files （当前文件所在目录）", -- 在 whick-key 菜单中显示的描述
+      desc = "打开 mini.files（当前文件，缺失时使用工作目录）",
     },
-    -- 重新映射<Space>E 打开当前工作目录(cwd)
     {
       "<leader>E",
       function()
-        -- 打开 mini.files, vim.uv.cwd() 获取当前工作目录作为路径
-        require("mini.files").open(vim.uv.cwd())
+        open(vim.fn.getcwd())
       end,
-      desc = "打开 mini.files (cwd)",
+      desc = "打开 mini.files（当前工作目录）",
     },
-    -- 重新映射<Space>fm 打开项目根目录
     {
       "<leader>fm",
       function()
-        -- 打开 mini.files, LazyVim.root() 获取当前项目根目录作为路径
-        require("mini.files").open(LazyVim.root())
+        open(LazyVim.root())
       end,
-      desc = "打开 mini.files (根目录)",
+      desc = "打开 mini.files（项目根目录）",
     },
   },
-  opts = {
-    -- mappings 表用于覆盖mini.files 激活时的内部按键映射
-    -- windows 表用于配置mini.files 的窗口外观
-    windows = {
-      width_nofocus = 20,
-      width_focus = 50,
-      width_preview = 100,
-    },
-    -- options 表用于配置mini.files 的行为
-    options = {
-      -- 将 mini.files 设置为默认的文件浏览器(可能会影响某些操作)
-      use_as_default_explorer = true,
-    },
-  },
+  opts = function(_, opts)
+    opts.options = vim.tbl_extend("force", opts.options or {}, { use_as_default_explorer = true })
+    opts.windows = vim.tbl_extend("force", opts.windows or {}, windows())
+    vim.api.nvim_create_autocmd("VimResized", {
+      group = vim.api.nvim_create_augroup("personal_mini_files_layout", { clear = true }),
+      callback = function()
+        local files = package.loaded["mini.files"]
+        if files then
+          local layout = windows()
+          files.config.windows = vim.tbl_extend("force", files.config.windows, layout)
+          files.refresh({ windows = layout })
+        end
+      end,
+    })
+  end,
 }

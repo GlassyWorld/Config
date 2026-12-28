@@ -130,8 +130,10 @@ Personal entry points:
 Use them semantically:
 
 - Current-file context → `<leader>e`
-- Shell/cwd context → `<leader>E`
+- Effective working directory (including local overrides) → `<leader>E`
 - Whole-project context → `<leader>fm`
+
+If the buffer has no existing file, `<leader>e` falls back to the effective working directory. Preview is off below 120 columns, then uses widths of 60, 80 and 100 starting at 120, 160 and 200 columns respectively.
 
 When giving navigation advice, preserve this distinction instead of collapsing all three into a generic “open file explorer” command.
 
@@ -188,6 +190,12 @@ When diagnosing indentation behavior, check this plugin before assuming the valu
 ## Minimap
 
 `neominimap.nvim` is enabled globally.
+
+Use `<leader>m` for minimap commands. `<leader>n` remains notification history.
+
+- Global toggle, enable, disable, refresh: `mm`, `mo`, `mc`, `mr` after the leader.
+- Window, tab, buffer: use `mw`, `mt`, `mb` after the leader, then `t` (toggle), `o` (enable), `c` (disable) or `r` (refresh).
+- Focus, unfocus, toggle focus: `mf`, `mu`, `ms` after the leader.
 
 Current design:
 
